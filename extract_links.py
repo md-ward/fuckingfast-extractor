@@ -3,6 +3,13 @@ import re
 import subprocess
 import time
 import os
+import site
+
+# Ensure user-site packages are in the path (critical for MS Store Python installations and some IDE run environments)
+user_site = site.getusersitepackages()
+if user_site and os.path.exists(user_site) and user_site not in sys.path:
+    sys.path.append(user_site)
+
 
 # Configuration
 DEFAULT_INPUT_FILE = "links.txt"
@@ -16,14 +23,19 @@ def extract_direct_link(page_url):
         
     print(f"[*] Processing: {page_url}")
     try:
-        # Use curl to fetch the page content
-        result = subprocess.run(
-            ['curl.exe', '-s', '-A', USER_AGENT, page_url],
-            capture_output=True,
-            text=True,
-            check=True
-        )
-        html = result.stdout
+        from curl_cffi import requests
+        
+        # Use curl_cffi to bypass Cloudflare
+        response = requests.get(page_url, impersonate="chrome", timeout=15)
+        
+        if response.status_code != 200:
+            if response.status_code == 403 or "Just a moment" in response.text:
+                print(f"[!] Cloudflare challenge detected or access forbidden (Status {response.status_code}) for {page_url}.")
+            else:
+                print(f"[!] HTTP error {response.status_code} occurred for {page_url}.")
+            return None
+            
+        html = response.text
         
         # Regex to find window.open("https://dl.fuckingfast.co/dl/...")
         match = re.search(r'window\.open\("(https://dl\.fuckingfast\.co/dl/[^"]+)"\)', html)
@@ -66,26 +78,57 @@ def main():
     with open(DEFAULT_OUTPUT_FILE, "w") as f:
         pass
 
-    success_count = 0
-    print(f"[*] Found {len(target_urls)} links. Starting extraction...")
-    
-    for url in target_urls:
-        direct_link = extract_direct_link(url)
-        if direct_link:
-            print(f"[+] Direct Link Found: {direct_link}")
-            # Append to file immediately
-            with open(DEFAULT_OUTPUT_FILE, "a") as f:
-                f.write(direct_link + "\n")
-            success_count += 1
+    total_links = len(target_urls)
+    overall_success = 0
+    current_targets = list(target_urls)
+
+    while current_targets:
+        success_count = 0
+        failed_urls = []
+        print(f"[*] Starting extraction for {len(current_targets)} links...")
         
-        # Polite delay between requests
-        time.sleep(1)
+        for url in current_targets:
+            direct_link = extract_direct_link(url)
+            if direct_link:
+                print(f"[+] Direct Link Found: {direct_link}")
+                # Append to file immediately
+                with open(DEFAULT_OUTPUT_FILE, "a") as f:
+                    f.write(direct_link + "\n")
+                success_count += 1
+                overall_success += 1
+            else:
+                failed_urls.append(url)
+            
+            # Polite delay between requests
+            time.sleep(1)
+
+        print("\n" + "="*50)
+        print(f"Extraction Phase Complete!")
+        print(f"Successfully extracted {success_count}/{len(current_targets)} links in this phase.")
+        
+        if failed_urls:
+            print("\n[!] Failed to extract the following links:")
+            for url in failed_urls:
+                print(f"  - {url}")
+            
+            try:
+                choice = input("\n[?] Do you want to retry the failed links? (y/n): ").strip().lower()
+                if choice in ['y', 'yes']:
+                    current_targets = list(failed_urls)
+                    print("\n[*] Retrying failed links...")
+                    continue
+            except EOFError:
+                # Handle non-interactive environments by not looping
+                pass
+        
+        break
 
     print("\n" + "="*50)
     print(f"Extraction Complete!")
-    print(f"Successfully extracted {success_count}/{len(target_urls)} links.")
-    if success_count > 0:
-        print(f"Results saved to: {DEFAULT_OUTPUT_FILE}")
+    print(f"Total: Successfully extracted {overall_success}/{total_links} links.")
+    
+    if overall_success > 0:
+        print(f"\nResults saved to: {DEFAULT_OUTPUT_FILE}")
         print("="*50)
         
         # Final prompt to open the file
@@ -103,7 +146,10 @@ def main():
     else:
         print("="*50)
         print("\n[!] No links were successfully extracted.")
-        input("\n[>] Press ENTER to exit...")
+        try:
+            input("\n[>] Press ENTER to exit...")
+        except EOFError:
+            pass
 
 if __name__ == "__main__":
     main()

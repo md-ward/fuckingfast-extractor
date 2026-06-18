@@ -1,27 +1,32 @@
 # FuckingFast Link Extractor
 
-A lightweight, dependency-free Python tool to automate the extraction of direct download links from `fuckingfast.co` landing pages. Ideal for batch processing large lists of URLs (e.g., game repacks).
+A Python tool to automate the extraction of direct download links from `fuckingfast.co` landing pages. Ideal for batch processing large lists of URLs (e.g., game repacks). Now with **Cloudflare bypass** support via `curl_cffi`.
 
 ## 🚀 Features
+- **Cloudflare Bypass:** Uses `curl_cffi` to impersonate a real browser and bypass bot protection.
 - **Batch Processing:** Reads multiple URLs from a text file.
-- **Direct Link Extraction:** Automatically finds the hidden `https://dl.fuckingfast.co/...` URL.
-- **No External Libraries:** Uses standard Python libraries and `curl` to bypass basic bot protection.
-- **Output Export:** Saves all direct links to a clean text file for use in download managers like JDownloader 2.
+- **Direct Link Extraction:** Automatically finds the hidden `https://dl.fuckingfast.co/dl/...` URL.
+- **Auto-Retry:** Prompts you to retry any failed links after each run.
+- **Output Export:** Saves all direct links to `direct_links.txt` for use in JDownloader 2 or any download manager.
+
+## 🧪 Requirements
+- **Python 3.8+**
+- **`curl_cffi`** Python package (installed via the setup scripts below)
+
+---
 
 ## 🛠️ Installation
 
-### 1. Install Python (If not already installed)
-This tool requires **Python 3.x**. Follow the steps for your OS:
+### Step 1 — Install Python (if not already installed)
 
 #### Windows
-1. Download the latest installer from [python.org](https://www.python.org/downloads/windows/).
-2. **IMPORTANT:** Check the box that says **"Add Python to PATH"** before clicking "Install Now".
-3. Open a Command Prompt and type `python --version` to verify.
+1. Download from [python.org](https://www.python.org/downloads/windows/).
+2. ⚠️ **Check "Add Python to PATH"** before clicking Install Now.
+3. Verify in Command Prompt: `python --version`
 
 #### Linux (Ubuntu/Debian)
 ```bash
-sudo apt update
-sudo apt install python3 python3-pip curl
+sudo apt update && sudo apt install python3 python3-pip
 ```
 
 #### macOS
@@ -29,8 +34,11 @@ sudo apt install python3 python3-pip curl
 brew install python
 ```
 
-### 2. Setup the Project
-#### Using Bash (Git Bash, Linux, Mac)
+---
+
+### Step 2 — Clone & Install Dependencies
+
+#### 🐧 Linux / macOS / Git Bash
 ```bash
 git clone https://github.com/md-ward/fuckingfast-extractor.git
 cd fuckingfast-extractor
@@ -38,16 +46,19 @@ chmod +x install.sh run.sh
 ./install.sh
 ```
 
-#### Windows (Command Prompt / PowerShell)
+#### 🪟 Windows
 1. Download or clone this repository.
-2. No further setup is required as the script uses standard Python libraries.
+2. Double-click **`install.bat`** — it will install the required `curl_cffi` package automatically.
+
+> You only need to run the install script **once**.
+
+---
 
 ## 📖 How to Use
 
 ### 1. Prepare your links
-Create a file named `links.txt` in the project folder and paste your `fuckingfast.co` URLs (one per line).
+Create (or edit) `links.txt` in the project folder and paste your `fuckingfast.co` URLs — one per line.
 
-Example `links.txt`:
 ```text
 https://fuckingfast.co/tu498dk1d7ab#Part1
 https://fuckingfast.co/o4hij09fmd3g#Part2
@@ -55,28 +66,43 @@ https://fuckingfast.co/o4hij09fmd3g#Part2
 
 ### 2. Run the Extractor
 
-**Using Bash:**
-```bash
-./run.sh
-```
-
-**Using Windows (Double-click):**
-Run the `run.bat` file.
-
-**Using Python directly:**
-```bash
-python extract_links.py
-```
+| Platform | Command |
+|---|---|
+| Windows (easy) | Double-click `run.bat` |
+| Linux / macOS / Git Bash | `./run.sh` |
+| Any (Python directly) | `python extract_links.py` |
+| Pass URLs directly | `python extract_links.py <url1> <url2>` |
 
 ### 3. Get your results
-All successfully extracted direct links will be saved in `direct_links.txt`. You can copy these directly into JDownloader 2 or any other downloader.
+Successfully extracted links are saved to **`direct_links.txt`**. Import this file directly into JDownloader 2 or any other download manager.
 
-## 🧪 Requirements
-- **Python 3.x**
-- **curl** (Standard on Windows 10/11 and most Linux distros)
+---
+
+## 🔄 Migrating from an Older Version
+
+> **If you used a previous version of this tool**, follow these steps to upgrade:
+
+1. **Pull the latest code:**
+   ```bash
+   git pull
+   ```
+   *(Or re-download the repository if you didn't use git.)*
+
+2. **Install the new dependency** (`curl_cffi` replaces the old system `curl` approach):
+
+   - **Windows:** Double-click `install.bat`
+   - **Linux/macOS:** Run `./install.sh`
+   - **Or manually:** `pip install curl_cffi`
+
+3. **That's it.** Your existing `links.txt` works as-is. No changes to your workflow needed.
+
+> **Why the change?** The site now uses Cloudflare protection that blocks plain `curl` requests. The new `curl_cffi` library impersonates a real Chrome browser to reliably bypass this.
+
+---
 
 ## ⚖️ License
-MIT License - See [LICENSE](LICENSE) for details.
+MIT License — See [LICENSE](LICENSE) for details.
 
 ## ⚠️ Disclaimer
 This tool is for educational purposes only. Always respect the Terms of Service of the websites you interact with.
+
