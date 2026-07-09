@@ -4,6 +4,7 @@ import subprocess
 import time
 import os
 import site
+from urllib.parse import urljoin
 
 # Ensure user-site packages are in the path (critical for MS Store Python installations and some IDE run environments)
 user_site = site.getusersitepackages()
@@ -25,8 +26,9 @@ def extract_direct_link(page_url):
     try:
         from curl_cffi import requests
         
-        # Use curl_cffi to bypass Cloudflare
-        response = requests.get(page_url, impersonate="chrome", timeout=15)
+        # Use curl_cffi session to maintain cookies across requests and bypass Cloudflare
+        session = requests.Session(impersonate="chrome")
+        response = session.get(page_url, timeout=15)
         
         if response.status_code != 200:
             if response.status_code == 403 or "Just a moment" in response.text:
@@ -37,17 +39,50 @@ def extract_direct_link(page_url):
             
         html = response.text
         
-        # Regex to find window.open("https://dl.fuckingfast.co/dl/...")
+        # 1. Try legacy regex to find window.open("https://dl.fuckingfast.co/dl/...")
         match = re.search(r'window\.open\("(https://dl\.fuckingfast\.co/dl/[^"]+)"\)', html)
         if match:
-            direct_link = match.group(1)
-            return direct_link
-        else:
-            if "Just a moment" in html:
-                print(f"[!] Cloudflare challenge detected for {page_url}.")
+            return match.group(1)
+            
+        # 2. Try HTMX endpoint (e.g. hx-post="/f/51xyce73g3rn/go" or hx-get)
+        htmx_match = re.search(r'hx-(?:post|get)="([^"]+)"', html)
+        if not htmx_match:
+            # Fallback: try to extract file ID from page_url and construct endpoint
+            file_id_match = re.search(r'fuckingfast\.co/(?:f/)?([a-zA-Z0-9]+)', page_url)
+            if file_id_match:
+                endpoint_path = f"/f/{file_id_match.group(1)}/go"
             else:
-                print(f"[!] Could not find download link for {page_url}.")
-            return None
+                endpoint_path = None
+        else:
+            endpoint_path = htmx_match.group(1)
+
+        if endpoint_path:
+            endpoint_url = urljoin(page_url, endpoint_path)
+            headers = {
+                "HX-Request": "true",
+                "HX-Current-URL": page_url,
+                "Referer": page_url,
+            }
+            is_get = "hx-get" in (htmx_match.group(0).lower() if htmx_match else "")
+            if is_get:
+                api_resp = session.get(endpoint_url, headers=headers, timeout=15, allow_redirects=False)
+            else:
+                api_resp = session.post(endpoint_url, headers=headers, timeout=15, allow_redirects=False)
+
+            direct_link = api_resp.headers.get("hx-redirect") or api_resp.headers.get("HX-Redirect") or api_resp.headers.get("location") or api_resp.headers.get("Location")
+            if not direct_link and api_resp.text:
+                dl_match = re.search(r'(https://dl\.fuckingfast\.co/dl/[^"\s\'<>]+)', api_resp.text)
+                if dl_match:
+                    direct_link = dl_match.group(1)
+            
+            if direct_link:
+                return direct_link
+
+        if "Just a moment" in html:
+            print(f"[!] Cloudflare challenge detected for {page_url}.")
+        else:
+            print(f"[!] Could not find download link for {page_url}.")
+        return None
             
     except Exception as e:
         print(f"[!] Exception occurred while processing {page_url}: {e}")

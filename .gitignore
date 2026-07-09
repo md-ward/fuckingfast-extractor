@@ -1,6 +1,8 @@
 # User inputs/outputs
 links.txt
 direct_links.txt
+*_cookies.txt
+
 
 # Python cache
 __pycache__/

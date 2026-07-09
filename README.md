@@ -1,6 +1,10 @@
 # FuckingFast Link Extractor
 
-A Python tool to automate the extraction of direct download links from `fuckingfast.co` landing pages. Ideal for batch processing large lists of URLs (e.g., game repacks). Now with **Cloudflare bypass** support via `curl_cffi`.
+> [!IMPORTANT]
+> **⚡ Update (2026-07-07): HTMX & Cloudflare Support**  
+> `fuckingfast.co` recently updated its landing page frontend to use **HTMX**. This tool has been updated as of **July 7, 2026** to automatically detect HTMX endpoints (`hx-post` / `hx-get`), maintain session cookies, and extract direct download links from `HX-Redirect` response headers!
+
+A Python tool to automate the extraction of direct download links from `fuckingfast.co` landing pages. Ideal for batch processing large lists of URLs (e.g., game repacks). Now with **Cloudflare bypass** support via `curl_cffi` and **HTMX API support**.
 
 ## 🚀 Features
 - **Cloudflare Bypass:** Uses `curl_cffi` to impersonate a real browser and bypass bot protection.
@@ -96,7 +100,9 @@ Successfully extracted links are saved to **`direct_links.txt`**. Import this fi
 
 3. **That's it.** Your existing `links.txt` works as-is. No changes to your workflow needed.
 
-> **Why the change?** The site now uses Cloudflare protection that blocks plain `curl` requests. The new `curl_cffi` library impersonates a real Chrome browser to reliably bypass this.
+> **Why the changes?**
+> - **July 7, 2026 Update (HTMX Support):** The site updated its download buttons to use HTMX API calls. The extractor now maintains session cookies and parses `HX-Redirect` response headers to grab download links reliably.
+> - **Cloudflare Bypass:** The site uses Cloudflare protection that blocks plain `curl` requests. The `curl_cffi` library impersonates a real Chrome browser to reliably bypass this.
 
 ---
 
